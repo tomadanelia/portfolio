@@ -42,22 +42,46 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px soli
 .navigation a:hover, .navigation a[aria-current] { color: var(--text); background: #23252b; }
 .menu-toggle { display: none; }
 
-/* The first screen uses typography and space in place of ornamental graphics. */
-.hero { min-height: min(850px, calc(100svh - 90px)); padding-top: 78px; padding-bottom: 36px; display: grid; grid-template-columns: 1.12fr 1fr; align-items: center; column-gap: 76px; row-gap: 68px; }
-.hero h1 { font-size: clamp(4.6rem, 8.3vw, 7.2rem); line-height: .96; letter-spacing: -.075em; font-weight: 550; margin: 24px 0 30px; }
+/* Cube and intro on the left; name and terminal on the right. */
+.hero {
+  --hero-top-space: 3px; /* Lower this to move the cube and name closer to the header. */
+  --hero-profile-gap: 20px; /* Space between the name and terminal on desktop. */
+  min-height: min(850px, calc(100svh - 90px));
+  padding-top: var(--hero-top-space);
+  padding-bottom: 32px;
+  display: grid;
+  grid-template-columns: 1fr 1.05fr;
+  grid-template-areas: 'showcase profile' 'bottom bottom';
+  align-items: start;
+  align-content: start;
+  column-gap: 72px;
+  row-gap: 28px;
+}
+.hero-profile {
+  grid-area: profile;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--hero-profile-gap);
+}
+.hero h1 { grid-area: name; font-size: clamp(4.6rem, 7.3vw, 6.3rem); line-height: .96; letter-spacing: -.075em; font-weight: 550; margin: 0; }
+.hero-showcase { grid-area: showcase; min-width: 0; align-self: start; }
+.puzzle-cube { width: min(100%, 384px); aspect-ratio: 1; margin: 0 auto 20px; display: grid; place-items: center; }
+.puzzle-cube pre { margin: 0; }
+.puzzle-cube canvas { width: 100% !important; height: auto !important; aspect-ratio: 1; }
 .hero h1 span, .hero-lead span { display: block; }
 .hero h1 .surname { color: var(--accent); }
 .hero-lead { font-size: clamp(1.4rem, 2.25vw, 1.85rem); letter-spacing: -.035em; line-height: 1.3; font-weight: 450; }
 .hero-description { font-size: 1rem; color: var(--muted); line-height: 1.85; max-width: 430px; margin-top: 20px; }
 .hero-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 32px; }
 .button { padding: 14px 22px; min-height: 48px; display: inline-flex; justify-content: center; align-items: center; font-size: .875rem; font-weight: 600; border-radius: 9px; transition: background .2s, transform .2s; }
-.button-primary { background: #b5caff; color: #172341; }
+.button-primary { background: #b5caff; color: #172341; margin-top: -10px; }
 .button-primary:hover { background: #ccdaff; transform: translateY(-2px); }
-.button-quiet { background: #23252a; color: #e5e6ec; }
+.button-quiet { background: #23252a; color: #e5e6ec; margin-top: -10px; }
 .button-quiet:hover { background: #30333a; transform: translateY(-2px); }
-.hero-bottom { grid-column: 1 / -1; display: flex; justify-content: space-between; color: #979aa5; font-size: .8125rem; padding-top: 12px; }
+.hero-bottom { grid-area: bottom; display: flex; justify-content: space-between; color: #979aa5; font-size: .8125rem; padding-top: 12px; }
 .hero-bottom a:hover { color: var(--accent); }
-.hero-aside { min-width: 0; }
+.hero-aside { grid-area: terminal; min-width: 0; }
 .profile-terminal { position: relative; background: #111820; border: 1px solid #263646; padding: 26px; animation: terminal-float 6s ease-in-out infinite; }
 .terminal-replay { margin-left: auto; padding: 8px 0 8px 4px; background: transparent; color: #94a3b8; font-family: 'Space Mono', monospace; font-size: .75rem; }
 .terminal-replay:hover { color: #e8f4ff; }
@@ -164,12 +188,13 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px soli
 .site-footer a:hover { color: #e5ebff; }
 
 @media (min-width: 1440px) {
-  .hero { column-gap: 100px; }
+  .hero { column-gap: 92px; }
 }
 @media (max-width: 1050px) {
   .container { width: calc(100% - 64px); }
-  .hero { gap: 60px 36px; padding-top: 60px; }
+  .hero { column-gap: 36px; }
   .hero h1 { font-size: clamp(4rem, 8.5vw, 6rem); }
+  .puzzle-cube { width: min(100%, 340px); }
   .profile-terminal { padding: 24px 20px; }
   .terminal-code { font-size: .75rem; }
   .projects-heading { flex-direction: column; align-items: flex-start; }
@@ -185,8 +210,10 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px soli
   .navigation.is-open { position: absolute; top: 68px; left: 20px; right: 20px; display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 12px; background: #252830; border-radius: 14px; box-shadow: 0 16px 40px #0005; }
   .navigation a { padding: 14px 16px; }
   .navigation a[aria-current] { background: #343a49; }
-  .hero { min-height: auto; grid-template-columns: 1fr; padding-top: 50px; padding-bottom: 30px; row-gap: 48px; }
-  .hero h1 { font-size: clamp(4.6rem, 16vw, 7rem); margin-top: 24px; }
+  .hero { min-height: auto; grid-template-columns: minmax(0, 1fr); grid-template-areas: 'name' 'showcase' 'terminal' 'bottom'; padding-bottom: 30px; row-gap: 40px; }
+  .hero-profile { display: contents; }
+  .hero h1 { font-size: clamp(4.6rem, 16vw, 7rem); margin-top: 0; }
+  .puzzle-cube { width: min(100%, 340px); margin-bottom: 24px; }
   .hero-lead { font-size: 1.65rem; }
   .hero-description { max-width: 480px; }
   .hero-aside { width: 100%; max-width: 520px; }
