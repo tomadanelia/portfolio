@@ -1,0 +1,37 @@
+import { useEffect, useState } from 'react'
+
+const links = ['About', 'Projects', 'Skills', 'Experience', 'Contact']
+
+export default function Header() {
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [active, setActive] = useState('about')
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) setActive(entry.target.id)
+      }
+    }, { rootMargin: '-15% 0px -60% 0px' })
+    document.querySelectorAll('main > section[id]').forEach(section => observer.observe(section))
+    return () => observer.disconnect()
+  }, [])
+
+  return (
+    <header className="site-header">
+      <div className="container header-inner">
+        <a href="#about" className="wordmark" aria-label="Toma Danelia, home" onClick={() => setMenuOpen(false)}>
+          toma<span>.</span>
+        </a>
+        <button className="menu-toggle" type="button" aria-expanded={menuOpen} aria-controls="main-navigation"
+          onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? 'Close' : 'Menu'}</button>
+        <nav id="main-navigation" aria-label="Main navigation" className={menuOpen ? 'navigation is-open' : 'navigation'}
+          onKeyDown={event => { if (event.key === 'Escape') setMenuOpen(false) }}>
+          {links.map(label => (
+            <a key={label} href={`#${label.toLowerCase()}`} aria-current={active === label.toLowerCase() ? 'location' : undefined}
+              onClick={() => setMenuOpen(false)}>{label}</a>
+          ))}
+        </nav>
+      </div>
+    </header>
+  )
+}
