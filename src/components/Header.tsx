@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 const links = ['About', 'Projects', 'Skills', 'Experience', 'Contact']
 
 export default function Header() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [active, setActive] = useState('about')
+  const menuButton = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
     const observer = new IntersectionObserver(entries => {
@@ -17,15 +18,19 @@ export default function Header() {
   }, [])
 
   return (
-    <header className="site-header">
+    <header className="site-header" onKeyDown={event => {
+      if (menuOpen && event.key === 'Escape') {
+        setMenuOpen(false)
+        menuButton.current?.focus()
+      }
+    }}>
       <div className="container header-inner">
         <a href="#about" className="wordmark" aria-label="Toma Danelia, home" onClick={() => setMenuOpen(false)}>
           toma<span>.</span>
         </a>
-        <button className="menu-toggle" type="button" aria-expanded={menuOpen} aria-controls="main-navigation"
+        <button ref={menuButton} className="menu-toggle" type="button" aria-expanded={menuOpen} aria-controls="main-navigation"
           onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? 'Close' : 'Menu'}</button>
-        <nav id="main-navigation" aria-label="Main navigation" className={menuOpen ? 'navigation is-open' : 'navigation'}
-          onKeyDown={event => { if (event.key === 'Escape') setMenuOpen(false) }}>
+        <nav id="main-navigation" aria-label="Main navigation" className={menuOpen ? 'navigation is-open' : 'navigation'}>
           {links.map(label => (
             <a key={label} href={`#${label.toLowerCase()}`} aria-current={active === label.toLowerCase() ? 'location' : undefined}
               onClick={() => setMenuOpen(false)}>{label}</a>

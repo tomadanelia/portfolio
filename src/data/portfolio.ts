@@ -15,7 +15,7 @@ export const projects: Project[] = [
     title: 'MediaBox',
     category: 'Commercial',
     period: '2025 – 2026',
-    subtitle: 'A streaming platform, from API to screen.',
+    subtitle: 'A React streaming interface for browsing channels and managing subscriptions.',
     description: 'A production streaming platform for Telecomm 1. I built the Laravel backend, real-time Node.js service, and React interface, including payments and subscriptions.',
     stack: ['Laravel', 'Node.js', 'React', 'MySQL', 'Redis', 'AWS EC2'],
     details: [
@@ -29,7 +29,7 @@ export const projects: Project[] = [
     title: 'Flatmate',
     category: 'Startup',
     period: '2026 – Present',
-    subtitle: 'Finding people you can live with.',
+    subtitle: 'Onboarding, match profiles, and messaging for people looking for a roommate.',
     description: 'A roommate-matching startup built around personality, lifestyle, and shared interests. I build the matching engine and the React flows for onboarding, profiles, matches, and messaging.',
     stack: ['NestJS', 'React', 'TypeScript', 'PostgreSQL', 'Prisma', 'JWT'],
     details: [
@@ -43,7 +43,7 @@ export const projects: Project[] = [
     title: 'Driftless',
     category: 'Developer tool',
     period: '2025',
-    subtitle: 'API documentation that stays in sync.',
+    subtitle: 'A documentation viewer that pairs each API route with its TypeScript types and fetch functions.',
     description: 'A tool that scans ASP.NET repositories and turns routes into API documentation, TypeScript types, and fetch functions. Designed, built, and deployed solo, and used in real projects.',
     stack: ['C#', 'ASP.NET Core', 'React', 'TypeScript', 'Static analysis'],
     details: [

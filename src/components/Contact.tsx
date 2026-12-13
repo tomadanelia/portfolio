@@ -1,16 +1,39 @@
 import photo from '../assets/photo.jpg'
 import { contact } from '../data/portfolio'
+import './contact.css'
 
 export default function Contact() {
   return (
-    <section id="contact" className="contact-section">
-      <div className="container">
-        <div className="contact-layout">
-          <div><p className="eyebrow">Have something in mind?</p><h2>Let's build<br />something useful.</h2><a className="contact-email" href={`mailto:${contact.email}`}>{contact.email}</a></div>
-          <div className="contact-profile"><img src={photo} alt="Toma Danelia" width="88" height="88" loading="lazy" /><p>I'm open to backend, full-stack,<br />and API engineering opportunities.</p><div className="social-links"><a href={contact.github} target="_blank" rel="noreferrer">GitHub</a><a href={contact.linkedin} target="_blank" rel="noreferrer">LinkedIn</a></div></div>
+    <section id="contact" className="contact" aria-labelledby="contact-title">
+      <div className="contact-paper">
+        <div className="container contact-sheet">
+          <div className="contact-message" data-reveal>
+            <p className="contact-label">Contact</p>
+            <h2 id="contact-title">Let’s talk.</h2>
+            <p className="contact-intro">Have an interface to design or a product to build? Get in touch.</p>
+            <a className="contact-mail" href={`mailto:${contact.email}`}>
+              {contact.email}<span aria-hidden="true">↗</span>
+            </a>
+          </div>
+          <div className="contact-airmail" aria-hidden="true">
+            <div className="contact-flightpath" />
+            <div className="contact-plane"><i /><i /><i /><i /></div>
+          </div>
+          <div className="contact-signature">
+            <img src={photo} alt="" width="48" height="48" loading="lazy" />
+            <span>Toma Danelia<small>Full-stack developer</small></span>
+          </div>
+          <nav className="contact-socials" aria-label="Social profiles">
+            <a href={contact.github} target="_blank" rel="noreferrer">GitHub <span aria-hidden="true">↗</span></a>
+            <a href={contact.linkedin} target="_blank" rel="noreferrer">LinkedIn <span aria-hidden="true">↗</span></a>
+          </nav>
         </div>
-        <footer className="site-footer"><span>© {new Date().getFullYear()} Toma Danelia</span><span>Made with React & TypeScript</span><a href="#about">Back to top</a></footer>
       </div>
+      <footer className="container contact-footer">
+        <span>© {new Date().getFullYear()} Toma Danelia</span>
+        <span>Built with React &amp; TypeScript</span>
+        <a href="#about">Back to top <span aria-hidden="true">↑</span></a>
+      </footer>
     </section>
   )
 }

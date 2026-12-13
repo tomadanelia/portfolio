@@ -1,25 +1,54 @@
 import { education, experience } from '../data/portfolio'
-import SectionHeading from './SectionHeading'
+import './experience.css'
 
 export default function Experience() {
   return (
-    <section id="experience" className="section container experience-section">
-      <SectionHeading label="The background" title="Learning by building." />
-      <div className="experience-layout">
-        <div className="experience-list">
-          {experience.map(role => (
-            <article className="experience-item" key={role.company}>
-              <p className="experience-period">{role.period}</p>
-              <div><h3>{role.title}</h3><p className="experience-company">{role.company}</p><ul>{role.details.map(detail => <li key={detail}>{detail}</li>)}</ul></div>
-            </article>
-          ))}
-        </div>
-        <aside className="education-card" aria-label="Education and languages">
-          <p className="eyebrow">Education</p>
-          <h3>{education.degree}</h3>
-          <p>{education.university}</p>
-          <p className="education-period">{education.period}</p>
-          <div className="languages"><h4>Languages</h4>{education.languages.map(language => <p key={language.name}><span>{language.name}</span><span>{language.level}</span></p>)}</div>
+    <section id="experience" className="section career container" aria-labelledby="career-heading">
+      <div className="section-heading career-heading" data-reveal>
+        <h2 id="career-heading">Experience<span>.</span></h2>
+      </div>
+      <div className="career-layout">
+        <ol className="career-history" aria-label="Work experience">
+          {experience.map((role, index) => {
+            const [company, context] = role.company.split(' · ')
+
+            return (
+              <li key={role.company} data-reveal>
+                <details className="career-entry" open={index === 0}>
+                  <summary>
+                    <span className="career-date">{role.period}</span>
+                    <span className="career-position">
+                      <span className="career-company">{company}</span>
+                      <span className="career-role">{role.title}</span>
+                    </span>
+                    <span className="career-toggle" aria-hidden="true" />
+                  </summary>
+                  <div className="career-body">
+                    <p className="career-context">{context}</p>
+                    {role.details.map(detail => <p key={detail}>{detail}</p>)}
+                  </div>
+                </details>
+              </li>
+            )
+          })}
+        </ol>
+
+        <aside className="career-education" aria-labelledby="career-education-heading" data-reveal>
+          <div className="career-diploma">
+            <h3 id="career-education-heading" className="career-label">Education</h3>
+            <div className="career-book" aria-hidden="true"><i /><i /></div>
+            <p className="career-degree">{education.degree}</p>
+            <p className="career-university">{education.university}</p>
+            <p className="career-study-period">{education.period}</p>
+          </div>
+          <div className="career-languages">
+            <h3 className="career-label">Languages</h3>
+            <dl>
+              {education.languages.map(language => (
+                <div key={language.name}><dt>{language.name}</dt><dd>{language.level}</dd></div>
+              ))}
+            </dl>
+          </div>
         </aside>
       </div>
     </section>
