@@ -3,11 +3,12 @@
    The 5 shades below feed every canvas (read with getComputedStyle).
    ========================================================================== */
 :root {
-  --px-dim:   #2c3a26;   /* muted olive, like the reference */
-  --px-mid:   #44592f;
-  --px-lit:   #6e9443;
-  --px-crest: #a3d46b;   /* bright lime */
-  --px-hover: #d8efc0;   /* pale mint flash */
+  /* same palette as the name's colour bands (purple → blue → cyan → ice) */
+  --px-dim:   #2c2157;
+  --px-mid:   #1b4a78;
+  --px-lit:   #1e99db;
+  --px-crest: #00d1ff;
+  --px-hover: #d2effd;
 }
 
 main { overflow-x: clip; } /* the hero field is 100vw wide */
@@ -54,6 +55,10 @@ main { overflow-x: clip; } /* the hero field is 100vw wide */
     background-clip: text;
   }
 }
+.hero-name-wrap h1 { opacity: var(--name-alpha, 1); }
+/* the storm's grow-up replaces the generic slide-in intro for the name */
+.hero-name-wrap .intro-step { animation: none; }
+@media (prefers-reduced-motion: reduce) { .hero-name-wrap h1 { opacity: 1; } }
 .storm-name {
   position: absolute;
   top: -90px;

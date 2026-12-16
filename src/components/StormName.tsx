@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import { prefersReducedMotion } from '../lib/pixelNoise'
 
 /**
@@ -8,6 +8,13 @@ import { prefersReducedMotion } from '../lib/pixelNoise'
  * The <h1> stays real text: its 8 hard colour bands are CSS variables
  * (--b0 … --b7) that this component re-tints every frame:
  *   calm (bright cyan → purple) → dark storm → lightning-lit → white flash.
+ * Each loop starts by GROWING the name: the real letter shapes (same bands)
+ * are revealed through a soft, hilly front that rises up every column from
+ * the bottom at its own pace (left → right drift), with a white glow riding
+ * the front and glyphs (0 o * .) raining down onto it. Nothing is a block:
+ * the revealed parts are the glyphs themselves, so a curved letter grows as
+ * an arch. When complete it is pixel-identical to the real text, which fades
+ * in underneath. The loop ends by playing the growth backwards.
  * A canvas laid over the name draws the rest, all as monospace glyphs:
  *   slanted rain, jagged lightning bolts (with forks) that punch holes
  *   through the letters, orange sparks, and an orange burn mark clipped to
@@ -27,6 +34,10 @@ const RAIN_GLYPHS = ['\\', '\\', '\\', '\\', ',', '.', "'"]
 const SPARK_GLYPHS = ['*', "'", '.', ',', '*']
 
 const FRAME = 50, LOOP = 194                      // 194 frames × 50 ms = 9.7 s
+const CALM_FRAME = 146                            // GIF frames 146…193 are calm: the storm part starts after them
+const BUILD = 3600, OUT = 650                     // ms: build-up at the start of each loop, break-up at the end
+const CYCLE = BUILD + LOOP * FRAME + OUT
+const BAND_STOPS = [0.07, 0.21, 0.36, 0.5, 0.64, 0.78, 0.93]
 // Lightning level for every even frame 12…134 (0 dark, .8 lit, >1 flash), read off the GIF
 const LEVELS: Record<number, number> = {
   42: 0.6, 44: 0.8, 46: 0.6, 48: 0.8, 50: 1, 52: 1, 54: 0.8,
@@ -69,10 +80,21 @@ type Cell = { c: number; r: number; g: string; hole: boolean }
 type Bolt = { cells: Cell[]; strike: number; hitX: number }
 type Burn = { rects: [number, number][]; until: number }
 type Drop = { x: number; y: number; v: number; g: string; col: string }
+type Mote = { x: number; y: number; vy: number; line: number; g: string }
+
+// smooth 1-D value noise (for the hilly growth front)
+const h1d = (i: number) => { const v = Math.sin(i * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v) }
+const noise1 = (x: number) => { const i = Math.floor(x), f = x - i, t = f * f * (3 - 2 * f); return h1d(i) * (1 - t) + h1d(i + 1) * t }
+const MOTE_GLYPHS = ['0', '0', 'o', '*', '.']
 type Spark = { x: number; y: number; vx: number; vy: number; born: number; life: number; g: string }
 
 export default function StormName() {
   const ref = useRef<HTMLCanvasElement>(null)
+
+  // hide the text before the first paint, so the build-up starts from nothing
+  useLayoutEffect(() => {
+    if (!prefersReducedMotion()) ref.current?.parentElement?.style.setProperty('--name-alpha', '0')
+  }, [])
 
   useEffect(() => {
     const canvas = ref.current
@@ -95,7 +117,11 @@ export default function StormName() {
     let maskAlpha = new Uint8Array(0), maskW = 0
     let lastStrike = -1, lastFrame = -1
     let raf = 0, visible = true
-    const t0 = performance.now() - 146 * FRAME              // start in the calm part of the loop
+    const t0 = performance.now()
+    const textCanvas = document.createElement('canvas')    // the name in its calm bands, for the growth reveal
+    let nameLines: { top: number; bottom: number; seed: number }[] = []
+    let fontPx = 80, motes: Mote[] = [], moteAcc = 0
+    let nameAlpha = -1
 
     const font = '13px "IBM Plex Mono", ui-monospace, monospace'
 
@@ -103,7 +129,7 @@ export default function StormName() {
       const r = canvas.getBoundingClientRect()
       dpr = Math.min(window.devicePixelRatio || 1, 2)
       W = r.width; H = r.height
-      for (const c of [canvas, mask, scratch]) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr) }
+      for (const c of [canvas, mask, scratch, textCanvas]) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr) }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
       ctx.font = font
       cw = ctx.measureText('M').width
@@ -115,6 +141,7 @@ export default function StormName() {
       m.clearRect(0, 0, W, H)
       m.fillStyle = '#fff'
       textTop = Infinity; textBottom = -Infinity; textLeft = Infinity; textRight = -Infinity
+      const lines: { top: number; bottom: number }[] = []
       h1.querySelectorAll<HTMLElement>(':scope > span').forEach(span => {
         const cs = getComputedStyle(span)
         const b = span.getBoundingClientRect()
@@ -130,6 +157,8 @@ export default function StormName() {
         span.style.setProperty('--cap1', `${(baseline / b.height) * 100}%`)
         const x = b.left - r.left, y = b.top - r.top
         m.fillText(text, x, y + baseline)
+        lines.push({ top: y + baseline - cap, bottom: y + baseline })
+        fontPx = parseFloat(cs.fontSize) || 80
         textTop = Math.min(textTop, y + baseline - cap)
         textBottom = Math.max(textBottom, y + baseline)
         textLeft = Math.min(textLeft, x)
@@ -140,6 +169,25 @@ export default function StormName() {
       maskW = mask.width
       maskAlpha = new Uint8Array(mask.width * mask.height)
       for (let i = 0; i < maskAlpha.length; i++) maskAlpha[i] = md[i * 4 + 3]
+
+      // colour copy of the name: same hard bands as the CSS, clipped to the letter shapes
+      const tx = textCanvas.getContext('2d')!
+      tx.setTransform(1, 0, 0, 1, 0, 0)
+      tx.globalCompositeOperation = 'source-over'
+      tx.clearRect(0, 0, textCanvas.width, textCanvas.height)
+      tx.setTransform(dpr, 0, 0, dpr, 0, 0)
+      nameLines = lines.map((l, i) => {
+        const capH = l.bottom - l.top
+        const from = i === 0 ? -1e4 : (lines[i - 1].bottom + l.top) / 2
+        const to = i === lines.length - 1 ? 1e4 : (l.bottom + lines[i + 1].top) / 2
+        const edges = [from, ...BAND_STOPS.map(st => l.top + st * capH), to]
+        for (let k = 0; k < 8; k++) { tx.fillStyle = CALM[k]; tx.fillRect(0, edges[k], W, edges[k + 1] - edges[k]) }
+        return { top: l.top, bottom: l.bottom, seed: Math.random() * 100 }
+      })
+      tx.setTransform(1, 0, 0, 1, 0, 0)
+      tx.globalCompositeOperation = 'destination-in'
+      tx.drawImage(mask, 0, 0)
+      tx.globalCompositeOperation = 'source-over'
 
       drops = Array.from({ length: Math.round((W * H) / 2600) }, () => newDrop(Math.random() * H))
     }
@@ -196,13 +244,107 @@ export default function StormName() {
     const draw = (now: number) => {
       const dt = Math.min(0.05, (now - (lastNow || now)) / 1000)
       lastNow = now
-      const f = (((now - t0) / FRAME) % LOOP + LOOP) % LOOP
-      const frame = Math.floor(f)
+      // loop: build-up → (calm, then the GIF's storm) → break-up
+      const tc = (now - t0) % CYCLE
+      const phase = tc < BUILD ? 'build' : tc < BUILD + LOOP * FRAME ? 'gif' : 'out'
+      const f = phase === 'gif' ? (CALM_FRAME + (tc - BUILD) / FRAME) % LOOP : CALM_FRAME
+      const frame = phase === 'gif' ? Math.floor(f) : -2
       if (frame !== lastFrame) { setBands(palette(f)); lastFrame = frame }
       const { calm, level } = mood(f)
       const storm = 1 - calm
 
       ctx.clearRect(0, 0, W, H)
+
+      // build-up / break-up: the name grows (and later drains) through a soft front; the real text fades in/out under it
+      let textA = 1
+      if (phase === 'build') textA = Math.min(1, Math.max(0, (tc - (BUILD - 350)) / 350))
+      if (phase === 'out') textA = Math.max(0, 1 - (tc - BUILD - LOOP * FRAME) / 120)
+      if (textA !== nameAlpha) { wrap.style.setProperty('--name-alpha', String(textA)); nameAlpha = textA }
+      if (phase !== 'gif') {
+        // break-up = the growth played backwards
+        const sec = phase === 'build' ? tc / 1000 : 3 * (1 - (tc - BUILD - LOOP * FRAME) / OUT)
+        const span = Math.max(1, textRight - textLeft)
+        // 0 → 1: how far the column at x has grown; smooth in x, so the front is a soft rolling curve
+        const grow = (x: number, seed: number) => {
+          const n = noise1(x / (fontPx * 0.42) + seed) * 0.5 + noise1(x / (fontPx * 0.15) + seed * 3) * 0.2
+          const k = (sec - (((x - textLeft) / span) * 0.8 + n * 0.9)) / 1.5
+          return k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k)
+        }
+        const frontY = (l: { top: number; bottom: number; seed: number }, x: number) => {
+          const capH = l.bottom - l.top, yb = l.bottom + capH * 0.08, yt = l.top - capH * 0.32
+          const g = grow(x, l.seed)
+          return { y: yb - g * (yb - yt), g }
+        }
+        const s = scratch.getContext('2d')!
+        s.setTransform(1, 0, 0, 1, 0, 0)
+        s.globalCompositeOperation = 'source-over'
+        s.clearRect(0, 0, scratch.width, scratch.height)
+        s.setTransform(dpr, 0, 0, dpr, 0, 0)
+        // 1. the grown region of every line
+        const fronts: { x: number; y: number; g: number }[][] = []
+        s.fillStyle = '#fff'
+        s.beginPath()
+        for (const l of nameLines) {
+          const pts: { x: number; y: number; g: number }[] = []
+          const yb = l.bottom + (l.bottom - l.top) * 0.08
+          s.moveTo(textLeft - 6, yb)
+          for (let x = textLeft - 6; x <= textRight + 6; x += 3) {
+            const f = frontY(l, x)
+            pts.push({ x, ...f })
+            s.lineTo(x, f.y)
+          }
+          s.lineTo(textRight + 6, yb)
+          s.closePath()
+          fronts.push(pts)
+        }
+        s.fill()
+        // 2. keep only the letters inside it
+        s.setTransform(1, 0, 0, 1, 0, 0)
+        s.globalCompositeOperation = 'source-in'
+        s.drawImage(textCanvas, 0, 0)
+        // 3. soft white glow riding the front, on the letters only
+        s.setTransform(dpr, 0, 0, dpr, 0, 0)
+        s.globalCompositeOperation = 'source-atop'
+        s.lineCap = 'round'
+        for (const [width, alpha] of [[0.24, 0.28], [0.08, 0.75]]) {          // wide soft halo + bright core
+          s.lineWidth = fontPx * width
+          for (const pts of fronts) {
+            for (let i = 1; i < pts.length; i++) {
+              const a = pts[i - 1], b = pts[i], g = (a.g + b.g) / 2
+              if (g <= 0 || g >= 1) continue
+              s.strokeStyle = `rgba(238, 249, 255, ${Math.min(1, 4 * g * (1 - g)) * alpha})`
+              s.beginPath(); s.moveTo(a.x, a.y + fontPx * 0.03); s.lineTo(b.x, b.y + fontPx * 0.03); s.stroke()
+            }
+          }
+        }
+        s.globalCompositeOperation = 'source-over'
+        s.setTransform(1, 0, 0, 1, 0, 0)
+        ctx.setTransform(1, 0, 0, 1, 0, 0)
+        ctx.globalAlpha = phase === 'build' ? 1 - textA : 1
+        ctx.drawImage(scratch, 0, 0)
+        ctx.globalAlpha = 1
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+
+        // glyphs raining down onto the growth front, vanishing as they land
+        if (phase === 'build' && sec < 2.8) {
+          moteAcc += dt * 55
+          for (; moteAcc >= 1; moteAcc--) motes.push({
+            x: textLeft + Math.random() * span, y: -10, vy: 520 + Math.random() * 320,
+            line: Math.floor(Math.random() * nameLines.length),
+            g: MOTE_GLYPHS[Math.floor(Math.random() * MOTE_GLYPHS.length)],
+          })
+        }
+        ctx.font = '600 14px "IBM Plex Mono", ui-monospace, monospace'
+        ctx.textBaseline = 'bottom'
+        ctx.fillStyle = '#d2effd'
+        motes = motes.filter(m => {
+          m.y += m.vy * dt
+          const l = nameLines[m.line]
+          return l ? m.y < frontY(l, m.x).y + 4 : false
+        })
+        for (const m of motes) ctx.fillText(m.g, m.x - 4, m.y)
+      } else if (motes.length) motes = []
+
       ctx.font = font
       ctx.textBaseline = 'top'
 
