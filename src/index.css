@@ -35,8 +35,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px soli
 /* Quiet navigation: the selected section is a soft capsule, without dividers. */
 .site-header { position: sticky; top: 0; z-index: 20; background: rgb(17 18 20 / 94%); backdrop-filter: blur(16px); }
 .header-inner { min-height: 90px; display: flex; justify-content: space-between; align-items: center; gap: 24px; }
-.wordmark { font-size: 1.75rem; font-weight: 700; letter-spacing: -.08em; }
-.wordmark span { color: var(--accent); }
+.wordmark { display: inline-flex; align-items: center; gap: 14px; }
 .navigation { display: flex; gap: 4px; align-items: center; }
 .navigation a { color: var(--muted); font-size: .875rem; padding: 10px 16px; border-radius: 24px; transition: background .2s, color .2s; }
 .navigation a[aria-current], .navigation a:focus-visible { color: var(--text); background: #23252b; }

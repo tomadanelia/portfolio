@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import PixelLogo from './PixelLogo'
 
 const links = ['About', 'Projects', 'Skills', 'Experience', 'Contact']
 
@@ -26,7 +27,8 @@ export default function Header() {
     }}>
       <div className="container header-inner">
         <a href="#about" className="wordmark" aria-label="Toma Danelia, home" onClick={() => setMenuOpen(false)}>
-          toma<span>.</span>
+          <PixelLogo />
+          <span className="wordmark-label" aria-hidden="true">Toma Danelia<small>Full-stack developer</small></span>
         </a>
         <button ref={menuButton} className="menu-toggle" type="button" aria-expanded={menuOpen} aria-controls="main-navigation"
           onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? 'Close' : 'Menu'}</button>

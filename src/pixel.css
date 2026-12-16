@@ -1,0 +1,170 @@
+/* ==========================================================================
+   Pixel layer: canvases, monogram, scroll bar, spotlight.
+   The 5 shades below feed every canvas (read with getComputedStyle).
+   ========================================================================== */
+:root {
+  --px-dim:   #2c3a26;   /* muted olive, like the reference */
+  --px-mid:   #44592f;
+  --px-lit:   #6e9443;
+  --px-crest: #a3d46b;   /* bright lime */
+  --px-hover: #d8efc0;   /* pale mint flash */
+}
+
+main { overflow-x: clip; } /* the hero field is 100vw wide */
+
+/* ---------- Hero: full-bleed pixel terrain ---------- */
+.hero { position: relative; isolation: isolate; }
+.hero-field {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  left: 50%;
+  width: 100vw;
+  height: 100%;
+  translate: -50% 0;
+  pointer-events: none;
+  border-bottom: 1px solid #2b2d32;
+  animation: px-fade-in 1.4s ease both;
+}
+
+/* ---------- Name: thunderstorm (StormName) ----------
+   8 hard colour bands across the cap height; StormName re-tints --b0…--b7
+   every frame (calm → storm → lightning flash) and draws rain/bolts on top. */
+.hero-name-wrap {
+  position: relative;
+  grid-area: name;
+  --b0: #d2effd; --b1: #93e6ff; --b2: #69e0ff; --b3: #2fd7fe;
+  --b4: #00d1ff; --b5: #1e99db; --b6: #3677c9; --b7: #5a43ad;
+}
+@supports ((background-clip: text) or (-webkit-background-clip: text)) {
+  .hero .hero-name-wrap h1 span {
+    --c0: var(--cap0, 18%);
+    --ch: calc(var(--cap1, 82%) - var(--c0));
+    color: transparent;
+    background: linear-gradient(to bottom,
+      var(--b0) 0 calc(var(--c0) + var(--ch) * .07),
+      var(--b1) 0 calc(var(--c0) + var(--ch) * .21),
+      var(--b2) 0 calc(var(--c0) + var(--ch) * .36),
+      var(--b3) 0 calc(var(--c0) + var(--ch) * .50),
+      var(--b4) 0 calc(var(--c0) + var(--ch) * .64),
+      var(--b5) 0 calc(var(--c0) + var(--ch) * .78),
+      var(--b6) 0 calc(var(--c0) + var(--ch) * .93),
+      var(--b7) 0 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+  }
+}
+.storm-name {
+  position: absolute;
+  top: -90px;
+  left: -56px;
+  width: calc(100% + 112px);
+  height: calc(100% + 108px);
+  pointer-events: none;
+  /* soft edges so the rain doesn't end in a hard box */
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 56px, #000 calc(100% - 56px), transparent), linear-gradient(to bottom, transparent, #000 70px);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to right, transparent, #000 56px, #000 calc(100% - 56px), transparent), linear-gradient(to bottom, transparent, #000 70px);
+  mask-composite: intersect;
+}
+
+/* ---------- Terminal: let the field show through on hover ----------
+   Override only (terminal files untouched). Idle it looks the same, because
+   no pixels are drawn behind it until the cursor is there. */
+.hero .profile-terminal { background: rgb(17 24 32 / 60%); }
+
+/* ---------- Cube: wrapper only, so the field can keep its area clear ----------
+   The cube itself is untouched; its canvas is transparent, so the shared
+   cursor / crawler pixels show through behind it, like behind the terminal. */
+.cube-stage {
+  position: relative;
+  width: min(100%, 384px);
+  margin-inline: auto;
+}
+@media (max-width: 1050px) { .cube-stage { width: min(100%, 340px); } }
+
+/* ---------- Header: pixel monogram + scroll progress ---------- */
+.pixel-logo {
+  display: grid;
+  grid-template-columns: repeat(7, 5px);
+  grid-template-rows: repeat(5, 5px);
+  gap: 1px;
+}
+.pixel-logo i {
+  display: block;
+  animation: px-assemble .5s cubic-bezier(.2,.7,.2,1) both;
+  animation-delay: calc((var(--x) + var(--y)) * 35ms + 150ms);
+}
+.pixel-logo i::before {
+  content: '';
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--text);
+}
+.pixel-logo i[data-accent]::before { background: var(--accent); }
+.wordmark:is(:hover, :focus-visible) .pixel-logo i::before {
+  animation: px-wave .6s cubic-bezier(.2,.7,.2,1) calc(var(--x) * 45ms);
+}
+.wordmark-label {
+  display: flex;
+  flex-direction: column;
+  font: 500 .8rem/1.25 var(--mono);
+  letter-spacing: .02em;
+  color: var(--text);
+}
+.wordmark-label small { font-size: .68rem; color: var(--muted); font-weight: 400; }
+@media (max-width: 420px) { .wordmark-label { display: none; } }
+
+@supports (animation-timeline: scroll()) {
+  .site-header::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 3px;
+    background: repeating-linear-gradient(90deg, var(--accent) 0 6px, transparent 6px 9px);
+    clip-path: inset(0 100% 0 0);
+    animation: px-progress linear both;
+    animation-timeline: scroll(root);
+  }
+}
+
+/* ---------- Skills: pixel grid that follows the cursor ---------- */
+.pixel-spotlight { position: relative; isolation: isolate; }
+.pixel-spotlight::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background:
+    linear-gradient(90deg, #151619 2px, transparent 0) 0 0 / 14px 14px,
+    linear-gradient(#151619 2px, transparent 0) 0 0 / 14px 14px,
+    #9eb9ff45;
+  -webkit-mask-image: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), #000 0, #0008 40%, transparent 70%);
+  mask-image: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), #000 0, #0008 40%, transparent 70%);
+  opacity: 0;
+  transition: opacity .4s ease;
+  pointer-events: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .pixel-spotlight:hover::before { opacity: 1; }
+}
+
+/* ---------- Contact: dithered dissolve from page bg into the blue ---------- */
+.pixel-edge {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 70px;
+  color: var(--background);
+  pointer-events: none;
+}
+@media (max-width: 640px) { .pixel-edge { height: 50px; } }
+
+@keyframes px-fade-in { from { opacity: 0; } }
+@keyframes px-assemble { from { opacity: 0; transform: translateY(-8px) scale(.3); } }
+@keyframes px-wave { 40% { transform: translateY(-4px); background: #fff; } }
+@keyframes px-progress { to { clip-path: inset(0 0 0 0); } }

@@ -40,7 +40,11 @@ function LayoutStudy() {
 
 export default function Skills() {
   return (
-    <section id="skills" className="section toolkit-section">
+    <section id="skills" className="section toolkit-section pixel-spotlight" onPointerMove={event => {
+      const box = event.currentTarget.getBoundingClientRect()
+      event.currentTarget.style.setProperty('--mx', `${event.clientX - box.left}px`)
+      event.currentTarget.style.setProperty('--my', `${event.clientY - box.top}px`)
+    }}>
       <div className="container">
         <div data-reveal>
           <SectionHeading label="Skills" title="Design & development." />

@@ -1,14 +1,17 @@
 import photo from '../assets/photo.jpg'
 import { contact } from '../data/portfolio'
+import PixelEdge from './PixelEdge'
+import ScrambleText from './ScrambleText'
 import './contact.css'
 
 export default function Contact() {
   return (
     <section id="contact" className="contact" aria-labelledby="contact-title">
       <div className="contact-paper">
+        <PixelEdge />
         <div className="container contact-sheet">
           <div className="contact-message" data-reveal>
-            <p className="contact-label">Contact</p>
+            <p className="contact-label"><ScrambleText text="Contact" /></p>
             <h2 id="contact-title">Let’s talk.</h2>
             <p className="contact-intro">Have an interface to design or a product to build? Get in touch.</p>
             <a className="contact-mail" href={`mailto:${contact.email}`}>
